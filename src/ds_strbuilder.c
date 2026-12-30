@@ -10,10 +10,11 @@
 
 
 struct ds_strbuilder_t {
+  size_t curlen;
   ds_array_t *array;
 };
 
-ds_strbuilder_t *ds_strbuilder_new (const char *s, ...)
+ds_strbuilder_t *ds_strbuilder_new (const unsigned char *s, ...)
 {
   va_list ap;
   va_start (ap, s);
@@ -24,7 +25,7 @@ ds_strbuilder_t *ds_strbuilder_new (const char *s, ...)
 
 
 
-ds_strbuilder_t *ds_strbuilder_newv (const char *s, va_list ap)
+ds_strbuilder_t *ds_strbuilder_newv (const unsigned char *s, va_list ap)
 {
   bool error = true;
   ds_strbuilder_t *ret = calloc (1, sizeof *ret);
@@ -56,7 +57,7 @@ void ds_strbuilder_del (ds_strbuilder_t *sb)
   free (sb);
 }
 
-bool ds_strbuilder_append (ds_strbuilder_t *sb, const char *s, ...)
+bool ds_strbuilder_append (ds_strbuilder_t *sb, const unsigned char *s, ...)
 {
   va_list ap;
   va_start (ap, s);
@@ -65,10 +66,10 @@ bool ds_strbuilder_append (ds_strbuilder_t *sb, const char *s, ...)
   return ret;
 }
 
-bool ds_strbuilder_appendv (ds_strbuilder_t *sb, const char *s, va_list ap)
+bool ds_strbuilder_appendv (ds_strbuilder_t *sb, const unsigned char *s, va_list ap)
 {
   while (s) {
-    size_t len = strlen (s);
+    size_t len = strlen ((const char *)s);
     size_t nbytes = len + sizeof len; // Hold the size as well
     uint8_t *tmp = calloc (1, nbytes);
     if (!tmp)
@@ -79,9 +80,15 @@ bool ds_strbuilder_appendv (ds_strbuilder_t *sb, const char *s, va_list ap)
       free (tmp);
       return false;
     }
-    s = va_arg (ap, const char *);
+    sb->curlen += len;
+    s = va_arg (ap, const unsigned char *);
   }
   return true;
+}
+
+size_t ds_strbuilder_length (ds_strbuilder_t *sb)
+{
+  return sb ? sb->curlen : 0;
 }
 
 char *ds_strbuilder_build (ds_strbuilder_t *sb)
